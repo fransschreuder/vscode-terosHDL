@@ -228,6 +228,43 @@ body {
     border-color: var(--vscode-focusBorder);
 }
 
+/* Table (list of records, e.g. extra vhdl_ls libraries) */
+.setting-table {
+    width: 100%;
+    max-width: 640px;
+    border-collapse: collapse;
+    margin-top: 4px;
+}
+
+.setting-table th {
+    text-align: left;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--vscode-descriptionForeground);
+    padding: 4px 8px 4px 0;
+}
+
+.setting-table td {
+    padding: 2px 8px 2px 0;
+    vertical-align: middle;
+}
+
+.setting-table .setting-input-box {
+    width: 100%;
+}
+
+.setting-table-action-column {
+    width: 32px;
+}
+
+.setting-table-add-button {
+    margin-top: 6px;
+}
+
+.setting-table-remove-button {
+    padding: 2px 6px;
+}
+
 .setting-select-box {
     width: 320px;
     height: 26px;
@@ -897,6 +934,9 @@ body.vscode-high-contrast {
                             </div>
                             <div class="settings-toc-child" id="btn-tools-raptor">
                                 Raptor Design Suite
+                            </div>
+                            <div class="settings-toc-child" id="btn-tools-nextpnr">
+                                nextpnr
                             </div>
                         </div>
                     </div>
@@ -1666,7 +1706,7 @@ body.vscode-high-contrast {
                         <div class="setting-checkbox">
                             <input type="checkbox" id="linter-vhdlls-ignoreVunit">
                             <label class="setting-checkbox-label" for="linter-vhdlls-ignoreVunit">
-                                It will ignore the VUnit library in vunit_lib.
+                                Do not lint the VUnit libraries: vunit_lib, tb_com_lib and osvvm are added to the vhdl_ls configuration as third-party libraries, including the ones VUnit added to the project.
                                 <span class="markConfig" id="mark_linter-vhdlls-ignoreVunit"></span>
                             </label>
                         </div>
@@ -1675,12 +1715,53 @@ body.vscode-high-contrast {
                   
                     <div class="setting-item">
                         <div class="setting-item-label">
-                            Path to the VUnit files. Example: '/home/myuser/.venvs/default/lib/python3.12/site-packages/vunit/vhdl/**/*.vhd'
+                            Path to the VUnit VHDL directory. Example: '/home/myuser/.venvs/default/lib/python3.12/site-packages/vunit/vhdl' (a glob pattern such as '.../vunit/vhdl/**/*.vhd' is also accepted). Adds the VUnit libraries vunit_lib and osvvm to the vhdl_ls configuration.
                             <span class="markConfig" id="mark_linter-vhdlls-vunitPath"></span>
                         </div>
                             <input class="setting-input-box" id="linter-vhdlls-vunitPath" value="">
                     </div>
                   
+                  
+                    <div class="setting-item">
+                        <div class="setting-item-label">
+                            Paths of VHDL files or libraries to ignore in vhdl_ls: matching project files are not added to the vhdl_ls configuration, so they are not analyzed. Comma separated files or glob patterns. Example: '/home/myuser/firmware/sources/ip_cores/sim/*.vhdl'
+                            <span class="markConfig" id="mark_linter-vhdlls-ignorePaths"></span>
+                        </div>
+                        <div class="setting-item-description">Comma separated values</div>
+                        <input class="setting-input-box" id="linter-vhdlls-ignorePaths">
+                    </div>
+                  
+                  
+                    <div class="setting-item">
+                        <div class="setting-item-label">
+                            Paths of VHDL files to mark as third-party in vhdl_ls: the library of a matching project file is added to the vhdl_ls configuration as a third-party library, so it is resolved but not linted. Comma separated files or glob patterns. Example: '/home/myuser/firmware/simulation/UVVM/**/*.vhd'
+                            <span class="markConfig" id="mark_linter-vhdlls-thirdPartyPaths"></span>
+                        </div>
+                        <div class="setting-item-description">Comma separated values</div>
+                        <input class="setting-input-box" id="linter-vhdlls-thirdPartyPaths">
+                    </div>
+                  
+                  
+                    <div class="setting-item">
+                        <div class="setting-item-label">
+                            Additional libraries to include in the vhdl_ls configuration. Each row adds a library with the given name and path (a file or a glob pattern) as a third-party library, so e.g. 'library UNISIM;' is resolved. Example: name 'UNISIM', path '/opt/Xilinx/Vivado/2024.2/data/vhdl/src/unisims/unisim_retarget_VCOMP.vhd'
+                            <span class="markConfig" id="mark_linter-vhdlls-libraries"></span>
+                        </div>
+                        <table class="setting-table" id="linter-vhdlls-libraries">
+                            <thead>
+                                <tr>
+                                    <th data-column="name">Name</th>
+                                    <th data-column="path">Path</th>
+                                    <th class="setting-table-action-column"></th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                        <button type="button" class="setting-button secondary setting-table-add-button" onclick="add_table_row('linter-vhdlls-libraries')">
+                            <i class="codicon codicon-add"></i>
+                            Add row
+                        </button>
+                    </div>
                   
                   
             </div>
@@ -1880,6 +1961,37 @@ body.vscode-high-contrast {
                     </div>
                   
                   
+                    <div class="setting-item">
+                        <div class="setting-item-label">
+                            Paths of files to exclude from the schematic viewer: matching files are not passed to Yosys. Comma separated files or glob patterns. Example: '/home/myuser/firmware/sources/ip_cores/sim/*.vhdl'
+                            <span class="markConfig" id="mark_schematic-general-ignorePaths"></span>
+                        </div>
+                        <div class="setting-item-description">Comma separated values</div>
+                        <input class="setting-input-box" id="schematic-general-ignorePaths">
+                    </div>
+                  
+                  
+                    <div class="setting-item">
+                        <div class="setting-item-label">
+                            Additional libraries passed to Yosys. Each row reads the files of the given path (a file or a glob pattern) into the library with the given name, so e.g. 'library UNISIM;' is resolved by the GHDL + Yosys backend. Example: name 'UNISIM', path '/opt/Xilinx/Vivado/2024.2/data/vhdl/src/unisims/unisim_retarget_VCOMP.vhd'
+                            <span class="markConfig" id="mark_schematic-general-libraries"></span>
+                        </div>
+                        <table class="setting-table" id="schematic-general-libraries">
+                            <thead>
+                                <tr>
+                                    <th data-column="name">Name</th>
+                                    <th data-column="path">Path</th>
+                                    <th class="setting-table-action-column"></th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                        <button type="button" class="setting-button secondary setting-table-add-button" onclick="add_table_row('schematic-general-libraries')">
+                            <i class="codicon codicon-add"></i>
+                            Add row
+                        </button>
+                    </div>
+                  
                   
             </div>
             <div class="settings-section" id="templates-general">
@@ -1975,6 +2087,7 @@ body.vscode-high-contrast {
                                       <option value='sandpiper'>SandPiper</option>
                                       <option value='yosys'>Yosys</option>
                                       <option value='nvc'>NVC</option>
+                                      <option value='nextpnr'>nextpnr</option>
                             </select>
                         </div>
                     </div>
@@ -2234,6 +2347,7 @@ body.vscode-high-contrast {
                     </div>
                   
                   
+                  
             </div>
             <div class="settings-section" id="tools-cocotb">
                 <div class="settings-group-title-label">
@@ -2441,6 +2555,7 @@ body.vscode-high-contrast {
                         <input class="setting-input-box" id="tools-ghdl-library_paths">
                     </div>
                   
+                  
                     <hr class="setting-divider">
                     <div class="setting-divider-title">Stage-Specific Options</div>
                     <hr class="setting-divider">
@@ -2455,6 +2570,7 @@ body.vscode-high-contrast {
                         <input class="setting-input-box" id="tools-ghdl-check_syntax_options">
                     </div>
                   
+                  
                     <div class="setting-item">
                         <div class="setting-item-label">
                             Analyze options. Extra options used for the GHDL analyze stage (ghdl -a).
@@ -2463,6 +2579,7 @@ body.vscode-high-contrast {
                         <div class="setting-item-description">Comma separated values</div>
                         <input class="setting-input-box" id="tools-ghdl-analyze_options">
                     </div>
+                  
                   
                     <div class="setting-item">
                         <div class="setting-item-label">
@@ -2473,6 +2590,7 @@ body.vscode-high-contrast {
                         <input class="setting-input-box" id="tools-ghdl-elaborate_options">
                     </div>
                   
+                  
                     <div class="setting-item">
                         <div class="setting-item-label">
                             Run options. Extra options used when running GHDL simulations (ghdl -r).
@@ -2482,6 +2600,7 @@ body.vscode-high-contrast {
                         <input class="setting-input-box" id="tools-ghdl-run_options">
                     </div>
                   
+                  
                     <div class="setting-item">
                         <div class="setting-item-label">
                             Synthesis options for GHDL synthesis (ghdl --synth):
@@ -2490,6 +2609,7 @@ body.vscode-high-contrast {
                         <div class="setting-item-description">Comma separated values</div>
                         <input class="setting-input-box" id="tools-ghdl-synthesis_options">
                     </div>
+                  
                   
                     <hr class="setting-divider">
                     <div class="setting-divider-title">Custom Configuration</div>
@@ -2504,6 +2624,7 @@ body.vscode-high-contrast {
                         <div class="setting-item-description">Comma separated values</div>
                         <input class="setting-input-box" id="tools-ghdl-extra_flags">
                     </div>
+                  
                   
                     <hr class="setting-divider">
                     <div class="setting-divider-title">Elaboration and Binding</div>
@@ -2624,6 +2745,7 @@ body.vscode-high-contrast {
                         <input class="setting-input-box" id="tools-ghdl-waveform_options">
                     </div>
                   
+                  
                     <hr class="setting-divider">
                     <div class="setting-divider-title">Waveform Advanced Options</div>
                     <hr class="setting-divider">
@@ -2733,6 +2855,7 @@ body.vscode-high-contrast {
                         <div class="setting-item-description">Comma separated values</div>
                         <input class="setting-input-box" id="tools-ghdl-suppress_warnings">
                     </div>
+                  
                   
                     <hr class="setting-divider">
                     <div class="setting-divider-title">Assertions and Verification</div>
@@ -2872,6 +2995,7 @@ body.vscode-high-contrast {
                         <input class="setting-input-box" id="tools-ghdl-vpi_modules">
                     </div>
                   
+                  
                     <div class="setting-item">
                         <div class="setting-item-label">
                             VHPI modules to load (--vhpi):
@@ -2880,6 +3004,7 @@ body.vscode-high-contrast {
                         <div class="setting-item-description">Comma separated values</div>
                         <input class="setting-input-box" id="tools-ghdl-vhpi_modules">
                     </div>
+                  
                   
                     <div class="setting-item">
                         <div class="setting-item-label">
@@ -3070,6 +3195,7 @@ body.vscode-high-contrast {
                         <input class="setting-input-box" id="tools-nvc-library_paths">
                     </div>
                   
+                  
                     <hr class="setting-divider">
                     <div class="setting-divider-title">Stage-Specific Options</div>
                     <hr class="setting-divider">
@@ -3084,6 +3210,7 @@ body.vscode-high-contrast {
                         <input class="setting-input-box" id="tools-nvc-check_syntax_options">
                     </div>
                   
+                  
                     <div class="setting-item">
                         <div class="setting-item-label">
                             Analyze options. Extra options used for the NVC analyze stage (nvc -a).
@@ -3092,6 +3219,7 @@ body.vscode-high-contrast {
                         <div class="setting-item-description">Comma separated values</div>
                         <input class="setting-input-box" id="tools-nvc-analyze_options">
                     </div>
+                  
                   
                     <div class="setting-item">
                         <div class="setting-item-label">
@@ -3102,6 +3230,7 @@ body.vscode-high-contrast {
                         <input class="setting-input-box" id="tools-nvc-elaborate_options">
                     </div>
                   
+                  
                     <div class="setting-item">
                         <div class="setting-item-label">
                             Run options. Extra options used when running NVC simulations (nvc -r).
@@ -3111,6 +3240,7 @@ body.vscode-high-contrast {
                         <input class="setting-input-box" id="tools-nvc-run_options">
                     </div>
                   
+                  
                     <div class="setting-item">
                         <div class="setting-item-label">
                             Synthesis options for NVC synthesis (nvc --synth):
@@ -3119,6 +3249,7 @@ body.vscode-high-contrast {
                         <div class="setting-item-description">Comma separated values</div>
                         <input class="setting-input-box" id="tools-nvc-synthesis_options">
                     </div>
+                  
                   
                     <hr class="setting-divider">
                     <div class="setting-divider-title">Custom Configuration</div>
@@ -3133,6 +3264,7 @@ body.vscode-high-contrast {
                         <div class="setting-item-description">Comma separated values</div>
                         <input class="setting-input-box" id="tools-nvc-extra_flags">
                     </div>
+                  
                   
                     <hr class="setting-divider">
                     <div class="setting-divider-title">Elaboration and Binding</div>
@@ -3253,6 +3385,7 @@ body.vscode-high-contrast {
                         <input class="setting-input-box" id="tools-nvc-waveform_options">
                     </div>
                   
+                  
                     <hr class="setting-divider">
                     <div class="setting-divider-title">Waveform Advanced Options</div>
                     <hr class="setting-divider">
@@ -3362,6 +3495,7 @@ body.vscode-high-contrast {
                         <div class="setting-item-description">Comma separated values</div>
                         <input class="setting-input-box" id="tools-nvc-suppress_warnings">
                     </div>
+                  
                   
                     <hr class="setting-divider">
                     <div class="setting-divider-title">Assertions and Verification</div>
@@ -3501,6 +3635,7 @@ body.vscode-high-contrast {
                         <input class="setting-input-box" id="tools-nvc-vpi_modules">
                     </div>
                   
+                  
                     <div class="setting-item">
                         <div class="setting-item-label">
                             VHPI modules to load (--vhpi):
@@ -3509,6 +3644,7 @@ body.vscode-high-contrast {
                         <div class="setting-item-description">Comma separated values</div>
                         <input class="setting-input-box" id="tools-nvc-vhpi_modules">
                     </div>
+                  
                   
                     <div class="setting-item">
                         <div class="setting-item-label">
@@ -3621,6 +3757,7 @@ body.vscode-high-contrast {
                     </div>
                   
                   
+                  
             </div>
             <div class="settings-section" id="tools-icestorm">
                 <div class="settings-group-title-label">
@@ -3711,6 +3848,7 @@ body.vscode-high-contrast {
                         <input class="setting-input-box" id="tools-icestorm-arachne_pnr_options">
                     </div>
                   
+                  
                     <div class="setting-item">
                         <div class="setting-item-label">
                             Options for NextPNR Place & Route.
@@ -3720,6 +3858,7 @@ body.vscode-high-contrast {
                         <input class="setting-input-box" id="tools-icestorm-nextpnr_options">
                     </div>
                   
+                  
                     <div class="setting-item">
                         <div class="setting-item-label">
                             Additional options for the synth_ice40 command.
@@ -3728,6 +3867,7 @@ body.vscode-high-contrast {
                         <div class="setting-item-description">Comma separated values</div>
                         <input class="setting-input-box" id="tools-icestorm-yosys_synth_options">
                     </div>
+                  
                   
                   
             </div>
@@ -3808,6 +3948,7 @@ body.vscode-high-contrast {
                         <input class="setting-input-box" id="tools-isem-fuse_options">
                     </div>
                   
+                  
                     <div class="setting-item">
                         <div class="setting-item-label">
                             Additional run options for ISim.
@@ -3816,6 +3957,7 @@ body.vscode-high-contrast {
                         <div class="setting-item-description">Comma separated values</div>
                         <input class="setting-input-box" id="tools-isem-isim_options">
                     </div>
+                  
                   
                   
             </div>
@@ -3843,6 +3985,7 @@ body.vscode-high-contrast {
                         <input class="setting-input-box" id="tools-modelsim-vcom_options">
                     </div>
                   
+                  
                     <div class="setting-item">
                         <div class="setting-item-label">
                             Additional options for compilation with vlog.
@@ -3852,6 +3995,7 @@ body.vscode-high-contrast {
                         <input class="setting-input-box" id="tools-modelsim-vlog_options">
                     </div>
                   
+                  
                     <div class="setting-item">
                         <div class="setting-item-label">
                             Additional run options for vsim.
@@ -3860,6 +4004,7 @@ body.vscode-high-contrast {
                         <div class="setting-item-description">Comma separated values</div>
                         <input class="setting-input-box" id="tools-modelsim-vsim_options">
                     </div>
+                  
                   
                   
             </div>
@@ -3886,6 +4031,7 @@ body.vscode-high-contrast {
                         <div class="setting-item-description">Comma separated values</div>
                         <input class="setting-input-box" id="tools-morty-morty_options">
                     </div>
+                  
                   
                   
             </div>
@@ -3948,6 +4094,7 @@ body.vscode-high-contrast {
                         <input class="setting-input-box" id="tools-rivierapro-vlog_options">
                     </div>
                   
+                  
                     <div class="setting-item">
                         <div class="setting-item-label">
                             Additional run options for vsim.
@@ -3956,6 +4103,7 @@ body.vscode-high-contrast {
                         <div class="setting-item-description">Comma separated values</div>
                         <input class="setting-input-box" id="tools-rivierapro-vsim_options">
                     </div>
+                  
                   
                   
             </div>
@@ -4056,6 +4204,7 @@ body.vscode-high-contrast {
                         <input class="setting-input-box" id="tools-spyglass-goals">
                     </div>
                   
+                  
                     <div class="setting-item">
                         <div class="setting-item-label">
                             Spyglass Options
@@ -4065,6 +4214,7 @@ body.vscode-high-contrast {
                         <input class="setting-input-box" id="tools-spyglass-spyglass_options">
                     </div>
                   
+                  
                     <div class="setting-item">
                         <div class="setting-item-label">
                             Rule Parameters
@@ -4073,6 +4223,7 @@ body.vscode-high-contrast {
                         <div class="setting-item-description">Comma separated values</div>
                         <input class="setting-input-box" id="tools-spyglass-rule_parameters">
                     </div>
+                  
                   
                   
             </div>
@@ -4099,6 +4250,7 @@ body.vscode-high-contrast {
                         <div class="setting-item-description">Comma separated values</div>
                         <input class="setting-input-box" id="tools-symbiyosys-tasknames">
                     </div>
+                  
                   
                   
             </div>
@@ -4260,6 +4412,7 @@ body.vscode-high-contrast {
                         <input class="setting-input-box" id="tools-trellis-nextpnr_options">
                     </div>
                   
+                  
                     <div class="setting-item">
                         <div class="setting-item-label">
                             Additional options for the synth_ice40 command.
@@ -4268,6 +4421,7 @@ body.vscode-high-contrast {
                         <div class="setting-item-description">Comma separated values</div>
                         <input class="setting-input-box" id="tools-trellis-yosys_synth_options">
                     </div>
+                  
                   
                   
             </div>
@@ -4295,6 +4449,7 @@ body.vscode-high-contrast {
                         <input class="setting-input-box" id="tools-vcs-vcs_options">
                     </div>
                   
+                  
                     <div class="setting-item">
                         <div class="setting-item-label">
                             Runtime options passed to the simulation
@@ -4303,6 +4458,7 @@ body.vscode-high-contrast {
                         <div class="setting-item-description">Comma separated values</div>
                         <input class="setting-input-box" id="tools-vcs-run_options">
                     </div>
+                  
                   
                   
             </div>
@@ -4362,6 +4518,7 @@ body.vscode-high-contrast {
                         <input class="setting-input-box" id="tools-verilator-libs">
                     </div>
                   
+                  
                     <div class="setting-item">
                         <div class="setting-item-label">
                             Additional options for verilator.
@@ -4370,6 +4527,7 @@ body.vscode-high-contrast {
                         <div class="setting-item-description">Comma separated values</div>
                         <input class="setting-input-box" id="tools-verilator-verilator_options">
                     </div>
+                  
                   
                     <div class="setting-item">
                         <div class="setting-item-label">
@@ -4380,6 +4538,7 @@ body.vscode-high-contrast {
                         <input class="setting-input-box" id="tools-verilator-make_options">
                     </div>
                   
+                  
                     <div class="setting-item">
                         <div class="setting-item-label">
                             Additional arguments directly passed to the verilated model.
@@ -4388,6 +4547,7 @@ body.vscode-high-contrast {
                         <div class="setting-item-description">Comma separated values</div>
                         <input class="setting-input-box" id="tools-verilator-run_options">
                     </div>
+                  
                   
                   
             </div>
@@ -4490,6 +4650,7 @@ body.vscode-high-contrast {
                                       <option value='ghdl'>GHDL</option>
                                       <option value='modelsim'>Mentor Graphics ModelSim/Questa</option>
                                       <option value='xsim'>XSIM (Not supported in official VUnit)</option>
+                                      <option value='nvc'>NVC</option>
                             </select>
                         </div>
                     </div>
@@ -4610,6 +4771,7 @@ body.vscode-high-contrast {
                         <input class="setting-input-box" id="tools-xcelium-xmvhdl_options">
                     </div>
                   
+                  
                     <div class="setting-item">
                         <div class="setting-item-label">
                             Additional options for compilation with xmvlog.
@@ -4618,6 +4780,7 @@ body.vscode-high-contrast {
                         <div class="setting-item-description">Comma separated values</div>
                         <input class="setting-input-box" id="tools-xcelium-xmvlog_options">
                     </div>
+                  
                   
                     <div class="setting-item">
                         <div class="setting-item-label">
@@ -4628,6 +4791,7 @@ body.vscode-high-contrast {
                         <input class="setting-input-box" id="tools-xcelium-xmsim_options">
                     </div>
                   
+                  
                     <div class="setting-item">
                         <div class="setting-item-label">
                             Additional run options for xrun.
@@ -4636,6 +4800,7 @@ body.vscode-high-contrast {
                         <div class="setting-item-description">Comma separated values</div>
                         <input class="setting-input-box" id="tools-xcelium-xrun_options">
                     </div>
+                  
                   
                   
             </div>
@@ -4663,6 +4828,7 @@ body.vscode-high-contrast {
                         <input class="setting-input-box" id="tools-xsim-xelab_options">
                     </div>
                   
+                  
                     <div class="setting-item">
                         <div class="setting-item-label">
                             Additional run options for XSim.
@@ -4671,6 +4837,7 @@ body.vscode-high-contrast {
                         <div class="setting-item-description">Comma separated values</div>
                         <input class="setting-input-box" id="tools-xsim-xsim_options">
                     </div>
+                  
                   
                   
             </div>
@@ -4708,6 +4875,7 @@ body.vscode-high-contrast {
                         <input class="setting-input-box" id="tools-yosys-read_verilog_options">
                     </div>
                   
+                  
                     <div class="setting-item">
                         <div class="setting-item-label">
                             Options for read_verilog -sv command (SystemVerilog files):
@@ -4717,6 +4885,7 @@ body.vscode-high-contrast {
                         <input class="setting-input-box" id="tools-yosys-read_systemverilog_options">
                     </div>
                   
+                  
                     <div class="setting-item">
                         <div class="setting-item-label">
                             Options for read_liberty command (technology library files):
@@ -4725,6 +4894,7 @@ body.vscode-high-contrast {
                         <div class="setting-item-description">Comma separated values</div>
                         <input class="setting-input-box" id="tools-yosys-read_liberty_options">
                     </div>
+                  
                   
                     <hr class="setting-divider">
                     <div class="setting-divider-title">Hierarchy Settings</div>
@@ -4740,6 +4910,7 @@ body.vscode-high-contrast {
                         <input class="setting-input-box" id="tools-yosys-hierarchy_options">
                     </div>
                   
+                  
                     <hr class="setting-divider">
                     <div class="setting-divider-title">Elaborate: Optimizations</div>
                     <hr class="setting-divider">
@@ -4754,6 +4925,7 @@ body.vscode-high-contrast {
                         <input class="setting-input-box" id="tools-yosys-proc_options">
                     </div>
                   
+                  
                     <div class="setting-item">
                         <div class="setting-item-label">
                             Options for opt command (optimization):
@@ -4762,6 +4934,7 @@ body.vscode-high-contrast {
                         <div class="setting-item-description">Comma separated values</div>
                         <input class="setting-input-box" id="tools-yosys-opt_options">
                     </div>
+                  
                   
                     <div class="setting-item">
                         <div class="setting-checkbox">
@@ -4783,6 +4956,7 @@ body.vscode-high-contrast {
                         <input class="setting-input-box" id="tools-yosys-flatten_options">
                     </div>
                   
+                  
                     <hr class="setting-divider">
                     <div class="setting-divider-title">Elaborate: Memory and FSM Settings</div>
                     <hr class="setting-divider">
@@ -4796,6 +4970,7 @@ body.vscode-high-contrast {
                         <div class="setting-item-description">Comma separated values</div>
                         <input class="setting-input-box" id="tools-yosys-memory_options">
                     </div>
+                  
                   
                     <div class="setting-item">
                         <div class="setting-checkbox">
@@ -4816,6 +4991,7 @@ body.vscode-high-contrast {
                         <div class="setting-item-description">Comma separated values</div>
                         <input class="setting-input-box" id="tools-yosys-fsm_options">
                     </div>
+                  
                   
                     <hr class="setting-divider">
                     <div class="setting-divider-title">Elaborate: Technology Mapping</div>
@@ -4842,6 +5018,7 @@ body.vscode-high-contrast {
                         <input class="setting-input-box" id="tools-yosys-techmap_options">
                     </div>
                   
+                  
                     <div class="setting-item">
                         <div class="setting-checkbox">
                             <input type="checkbox" id="tools-yosys-abc_enabled">
@@ -4861,6 +5038,7 @@ body.vscode-high-contrast {
                         <div class="setting-item-description">Comma separated values</div>
                         <input class="setting-input-box" id="tools-yosys-abc_options">
                     </div>
+                  
                   
                     <hr class="setting-divider">
                     <div class="setting-divider-title">Synthesis: General</div>
@@ -5366,6 +5544,7 @@ body.vscode-high-contrast {
                         <input class="setting-input-box" id="tools-yosys-custom_load_commands">
                     </div>
                   
+                  
                     <div class="setting-item">
                         <div class="setting-item-label">
                             Custom commands to run during analysis:
@@ -5374,6 +5553,7 @@ body.vscode-high-contrast {
                         <div class="setting-item-description">Comma separated values</div>
                         <input class="setting-input-box" id="tools-yosys-custom_analyze_commands">
                     </div>
+                  
                   
                     <div class="setting-item">
                         <div class="setting-item-label">
@@ -5384,6 +5564,7 @@ body.vscode-high-contrast {
                         <input class="setting-input-box" id="tools-yosys-custom_elaborate_commands">
                     </div>
                   
+                  
                     <div class="setting-item">
                         <div class="setting-item-label">
                             Additional custom flags for Yosys commands:
@@ -5392,6 +5573,7 @@ body.vscode-high-contrast {
                         <div class="setting-item-description">Comma separated values</div>
                         <input class="setting-input-box" id="tools-yosys-extra_flags">
                     </div>
+                  
                   
                     <hr class="setting-divider">
                     <div class="setting-divider-title">Advanced Settings</div>
@@ -5418,6 +5600,7 @@ body.vscode-high-contrast {
                         <input class="setting-input-box" id="tools-yosys-check_options">
                     </div>
                   
+                  
                     <div class="setting-item">
                         <div class="setting-checkbox">
                             <input type="checkbox" id="tools-yosys-stat_enabled">
@@ -5437,6 +5620,7 @@ body.vscode-high-contrast {
                         <div class="setting-item-description">Comma separated values</div>
                         <input class="setting-input-box" id="tools-yosys-stat_options">
                     </div>
+                  
                   
                   
             </div>
@@ -5472,6 +5656,7 @@ body.vscode-high-contrast {
                         <div class="setting-item-description">Comma separated values</div>
                         <input class="setting-input-box" id="tools-openfpga-task_options">
                     </div>
+                  
                   
                   
             </div>
@@ -5713,6 +5898,7 @@ body.vscode-high-contrast {
                         <input class="setting-input-box" id="tools-raptor-sim_source_list">
                     </div>
                   
+                  
                     <div class="setting-item">
                         <div class="setting-checkbox">
                             <input type="checkbox" id="tools-raptor-simulate_rtl">
@@ -5847,6 +6033,199 @@ body.vscode-high-contrast {
                   
                   
             </div>
+            <div class="settings-section" id="tools-nextpnr">
+                <div class="settings-group-title-label">
+                    Tools: nextpnr
+                </div>
+                <div class="settings-group-description">Open-source FPGA place-and-route tool.</div>
+                  
+                    <hr class="setting-divider">
+                    <div class="setting-divider-title">Basic nextpnr Configuration</div>
+                    <hr class="setting-divider">
+                  
+                  
+                    <div class="setting-item">
+                        <div class="setting-item-label">
+                            Installation directory containing the nextpnr executable(s):
+                            <span class="markConfig" id="mark_tools-nextpnr-installation_path"></span>
+                        </div>
+                            <input class="setting-input-box" id="tools-nextpnr-installation_path" value="">
+                    </div>
+                  
+                  
+                    <div class="setting-item">
+                        <div class="setting-item-label">
+                            Directory containing icepack/ecppack. Empty = use the nextpnr installation directory, or PATH if that is also empty:
+                            <span class="markConfig" id="mark_tools-nextpnr-packer_installation_path"></span>
+                        </div>
+                            <input class="setting-input-box" id="tools-nextpnr-packer_installation_path" value="">
+                    </div>
+                  
+                  
+                    <div class="setting-item">
+                        <div class="setting-item-label">
+                            Target FPGA architecture:
+                            <span class="markConfig" id="mark_tools-nextpnr-target_family"></span>
+                        </div>
+                        <div class="select-container">
+                            <select class="setting-select-box" id="tools-nextpnr-target_family">
+                                      <option value='ice40'>iCE40</option>
+                                      <option value='ecp5'>ECP5</option>
+                                      <option value='generic'>Generic</option>
+                            </select>
+                        </div>
+                    </div>
+                  
+                  
+                    <div class="setting-item">
+                        <div class="setting-item-label">
+                            iCE40 device selection (ignored for non-iCE40 targets):
+                            <span class="markConfig" id="mark_tools-nextpnr-ice40_device"></span>
+                        </div>
+                        <div class="select-container">
+                            <select class="setting-select-box" id="tools-nextpnr-ice40_device">
+                                      <option value='hx1k'>HX1K</option>
+                                      <option value='hx4k'>HX4K</option>
+                                      <option value='hx8k'>HX8K</option>
+                                      <option value='lp384'>LP384</option>
+                                      <option value='lp1k'>LP1K</option>
+                                      <option value='lp4k'>LP4K</option>
+                                      <option value='lp8k'>LP8K</option>
+                                      <option value='up3k'>UP3K</option>
+                                      <option value='up5k'>UP5K</option>
+                                      <option value='u1k'>U1K</option>
+                                      <option value='u2k'>U2K</option>
+                                      <option value='u4k'>U4K</option>
+                            </select>
+                        </div>
+                    </div>
+                  
+                  
+                    <div class="setting-item">
+                        <div class="setting-item-label">
+                            ECP5 device selection (ignored for non-ECP5 targets):
+                            <span class="markConfig" id="mark_tools-nextpnr-ecp5_device"></span>
+                        </div>
+                        <div class="select-container">
+                            <select class="setting-select-box" id="tools-nextpnr-ecp5_device">
+                                      <option value='ecp5_12k'>12K</option>
+                                      <option value='ecp5_25k'>25K</option>
+                                      <option value='ecp5_45k'>45K</option>
+                                      <option value='ecp5_85k'>85K</option>
+                                      <option value='ecp5_um_25k'>UM-25K</option>
+                                      <option value='ecp5_um_45k'>UM-45K</option>
+                                      <option value='ecp5_um_85k'>UM-85K</option>
+                                      <option value='ecp5_um5g_25k'>UM5G-25K</option>
+                                      <option value='ecp5_um5g_45k'>UM5G-45K</option>
+                                      <option value='ecp5_um5g_85k'>UM5G-85K</option>
+                            </select>
+                        </div>
+                    </div>
+                  
+                  
+                    <div class="setting-item">
+                        <div class="setting-item-label">
+                            Device package. Empty = nextpnr default for the device. iCE40: lowercase (e.g. sg48, tq144); ECP5: uppercase (e.g. CABGA381):
+                            <span class="markConfig" id="mark_tools-nextpnr-package"></span>
+                        </div>
+                            <input class="setting-input-box" id="tools-nextpnr-package" value="">
+                    </div>
+                  
+                  
+                    <div class="setting-item">
+                        <div class="setting-item-label">
+                            Input JSON netlist. Empty = use the Yosys output for the selected family (required for Generic):
+                            <span class="markConfig" id="mark_tools-nextpnr-json_file"></span>
+                        </div>
+                            <input class="setting-input-box" id="tools-nextpnr-json_file" value="">
+                    </div>
+                  
+                  
+                    <div class="setting-item">
+                        <div class="setting-item-label">
+                            Python architecture script passed as --pre-pack (required for Generic):
+                            <span class="markConfig" id="mark_tools-nextpnr-generic_arch_script"></span>
+                        </div>
+                            <input class="setting-input-box" id="tools-nextpnr-generic_arch_script" value="">
+                    </div>
+                  
+                  
+                    <hr class="setting-divider">
+                    <div class="setting-divider-title">Device Constraints</div>
+                    <hr class="setting-divider">
+                  
+                  
+                    <div class="setting-item">
+                        <div class="setting-item-label">
+                            PCF pin constraints file (iCE40 only; leave empty if unused):
+                            <span class="markConfig" id="mark_tools-nextpnr-pcf_file"></span>
+                        </div>
+                            <input class="setting-input-box" id="tools-nextpnr-pcf_file" value="">
+                    </div>
+                  
+                  
+                    <div class="setting-item">
+                        <div class="setting-item-label">
+                            LPF pin constraints file (ECP5 only; leave empty if unused):
+                            <span class="markConfig" id="mark_tools-nextpnr-lpf_file"></span>
+                        </div>
+                            <input class="setting-input-box" id="tools-nextpnr-lpf_file" value="">
+                    </div>
+                  
+                  
+                    <div class="setting-item">
+                        <div class="setting-item-label">
+                            Target frequency in MHz (0 means no explicit frequency constraint):
+                            <span class="markConfig" id="mark_tools-nextpnr-freq"></span>
+                        </div>
+                        <input type="number" class="setting-number-input" id="tools-nextpnr-freq">
+                    </div>
+                  
+                  
+                    <hr class="setting-divider">
+                    <div class="setting-divider-title">Placement and Routing</div>
+                    <hr class="setting-divider">
+                  
+                  
+                    <div class="setting-item">
+                        <div class="setting-item-label">
+                            Random seed for reproducible placement and routing:
+                            <span class="markConfig" id="mark_tools-nextpnr-seed"></span>
+                        </div>
+                        <input type="number" class="setting-number-input" id="tools-nextpnr-seed">
+                    </div>
+                  
+                  
+                    <div class="setting-item">
+                        <div class="setting-item-label">
+                            Optional placer selection supported by the selected nextpnr build:
+                            <span class="markConfig" id="mark_tools-nextpnr-placer"></span>
+                        </div>
+                            <input class="setting-input-box" id="tools-nextpnr-placer" value="">
+                    </div>
+                  
+                  
+                    <div class="setting-item">
+                        <div class="setting-item-label">
+                            Optional router selection supported by the selected nextpnr build:
+                            <span class="markConfig" id="mark_tools-nextpnr-router"></span>
+                        </div>
+                            <input class="setting-input-box" id="tools-nextpnr-router" value="">
+                    </div>
+                  
+                  
+                    <div class="setting-item">
+                        <div class="setting-item-label">
+                            Additional nextpnr command-line options (one option per entry, e.g. --timing-allow-fail). Paths with spaces are not supported here.
+                            <span class="markConfig" id="mark_tools-nextpnr-extra_options"></span>
+                        </div>
+                        <div class="setting-item-description">Comma separated values</div>
+                        <input class="setting-input-box" id="tools-nextpnr-extra_options">
+                    </div>
+                  
+                  
+                  
+            </div>
 
 <div class="settings-buttons">
     <button type="button" class="setting-button danger" onclick="close_panel(event)">
@@ -5926,6 +6305,7 @@ body.vscode-high-contrast {
     document.getElementById("tools-activehdl").classList.remove('active');
     document.getElementById("tools-questa").classList.remove('active');
     document.getElementById("tools-raptor").classList.remove('active');
+    document.getElementById("tools-nextpnr").classList.remove('active');
     
     // Show the selected section
     document.getElementById(tp0 + "-" + tp1).classList.add('active');
@@ -6084,6 +6464,9 @@ body.vscode-high-contrast {
     }
     if (document.getElementById("btn-tools-raptor")) {
         document.getElementById("btn-tools-raptor").classList.remove('selected');
+    }
+    if (document.getElementById("btn-tools-nextpnr")) {
+        document.getElementById("btn-tools-nextpnr").classList.remove('selected');
     }
     
     // Add selection to current item
@@ -6417,6 +6800,12 @@ body.vscode-high-contrast {
       enable_tab("tools", "raptor");
     });
   }
+  if (document.getElementById("btn-tools-nextpnr")) {
+    document.getElementById("btn-tools-nextpnr").addEventListener("click", function(e) {
+      e.preventDefault();
+      enable_tab("tools", "nextpnr");
+    });
+  }
   
   const vscode = acquireVsCodeApi();
 
@@ -6600,6 +6989,18 @@ body.vscode-high-contrast {
     config["linter"]["vhdlls"]["ignoreVunit"] = element_value
     element_value = document.getElementById("linter-vhdlls-vunitPath").value;
     config["linter"]["vhdlls"]["vunitPath"] = element_value
+    element_value = document.getElementById("linter-vhdlls-ignorePaths").value.split(',');
+    if (element_value.length == 1 && element_value[0] == "") {
+      element_value = [];
+    }
+    config["linter"]["vhdlls"]["ignorePaths"] = element_value
+    element_value = document.getElementById("linter-vhdlls-thirdPartyPaths").value.split(',');
+    if (element_value.length == 1 && element_value[0] == "") {
+      element_value = [];
+    }
+    config["linter"]["vhdlls"]["thirdPartyPaths"] = element_value
+    element_value = get_table_value("linter-vhdlls-libraries");
+    config["linter"]["vhdlls"]["libraries"] = element_value
     config["linter"]["ghdl"] = {}
     element_value = document.getElementById("linter-ghdl-arguments").value;
     config["linter"]["ghdl"]["arguments"] = element_value
@@ -6636,6 +7037,13 @@ body.vscode-high-contrast {
     config["schematic"]["general"]["args"] = element_value
     element_value = document.getElementById("schematic-general-args_ghdl").value;
     config["schematic"]["general"]["args_ghdl"] = element_value
+    element_value = document.getElementById("schematic-general-ignorePaths").value.split(',');
+    if (element_value.length == 1 && element_value[0] == "") {
+      element_value = [];
+    }
+    config["schematic"]["general"]["ignorePaths"] = element_value
+    element_value = get_table_value("schematic-general-libraries");
+    config["schematic"]["general"]["libraries"] = element_value
     config["templates"] = {}
     config["templates"]["general"] = {}
     element_value = document.getElementById("templates-general-header_file_path").value;
@@ -7586,6 +7994,43 @@ body.vscode-high-contrast {
     config["tools"]["raptor"]["simulator_pnr"] = element_value
     element_value = document.getElementById("tools-raptor-simulation_options_pnr").value;
     config["tools"]["raptor"]["simulation_options_pnr"] = element_value
+    config["tools"]["nextpnr"] = {}
+    config["tools"]["nextpnr"]["section_basic"] = element_value
+    element_value = document.getElementById("tools-nextpnr-installation_path").value;
+    config["tools"]["nextpnr"]["installation_path"] = element_value
+    element_value = document.getElementById("tools-nextpnr-packer_installation_path").value;
+    config["tools"]["nextpnr"]["packer_installation_path"] = element_value
+    element_value = document.getElementById("tools-nextpnr-target_family").value;
+    config["tools"]["nextpnr"]["target_family"] = element_value
+    element_value = document.getElementById("tools-nextpnr-ice40_device").value;
+    config["tools"]["nextpnr"]["ice40_device"] = element_value
+    element_value = document.getElementById("tools-nextpnr-ecp5_device").value;
+    config["tools"]["nextpnr"]["ecp5_device"] = element_value
+    element_value = document.getElementById("tools-nextpnr-package").value;
+    config["tools"]["nextpnr"]["package"] = element_value
+    element_value = document.getElementById("tools-nextpnr-json_file").value;
+    config["tools"]["nextpnr"]["json_file"] = element_value
+    element_value = document.getElementById("tools-nextpnr-generic_arch_script").value;
+    config["tools"]["nextpnr"]["generic_arch_script"] = element_value
+    config["tools"]["nextpnr"]["section_constraints"] = element_value
+    element_value = document.getElementById("tools-nextpnr-pcf_file").value;
+    config["tools"]["nextpnr"]["pcf_file"] = element_value
+    element_value = document.getElementById("tools-nextpnr-lpf_file").value;
+    config["tools"]["nextpnr"]["lpf_file"] = element_value
+    element_value = parseInt(document.getElementById("tools-nextpnr-freq").value, 10);
+    config["tools"]["nextpnr"]["freq"] = element_value
+    config["tools"]["nextpnr"]["section_placement_routing"] = element_value
+    element_value = parseInt(document.getElementById("tools-nextpnr-seed").value, 10);
+    config["tools"]["nextpnr"]["seed"] = element_value
+    element_value = document.getElementById("tools-nextpnr-placer").value;
+    config["tools"]["nextpnr"]["placer"] = element_value
+    element_value = document.getElementById("tools-nextpnr-router").value;
+    config["tools"]["nextpnr"]["router"] = element_value
+    element_value = document.getElementById("tools-nextpnr-extra_options").value.split(',');
+    if (element_value.length == 1 && element_value[0] == "") {
+      element_value = [];
+    }
+    config["tools"]["nextpnr"]["extra_options"] = element_value
     return config;
   }
 
@@ -7755,6 +8200,15 @@ body.vscode-high-contrast {
     if (config["linter"] && config["linter"]["vhdlls"] && config["linter"]["vhdlls"]["vunitPath"] !== undefined) {
         document.getElementById("linter-vhdlls-vunitPath").value = config["linter"]["vhdlls"]["vunitPath"];
     }
+    if (config["linter"] && config["linter"]["vhdlls"] && config["linter"]["vhdlls"]["ignorePaths"] !== undefined) {
+        element_value = document.getElementById("linter-vhdlls-ignorePaths").value = String(config["linter"]["vhdlls"]["ignorePaths"]);
+    }
+    if (config["linter"] && config["linter"]["vhdlls"] && config["linter"]["vhdlls"]["thirdPartyPaths"] !== undefined) {
+        element_value = document.getElementById("linter-vhdlls-thirdPartyPaths").value = String(config["linter"]["vhdlls"]["thirdPartyPaths"]);
+    }
+    if (config["linter"] && config["linter"]["vhdlls"] && config["linter"]["vhdlls"]["libraries"] !== undefined) {
+        set_table_value("linter-vhdlls-libraries", config["linter"]["vhdlls"]["libraries"]);
+    }
     if (config["linter"] && config["linter"]["ghdl"] && config["linter"]["ghdl"]["arguments"] !== undefined) {
         document.getElementById("linter-ghdl-arguments").value = config["linter"]["ghdl"]["arguments"];
     }
@@ -7793,6 +8247,12 @@ body.vscode-high-contrast {
     }
     if (config["schematic"] && config["schematic"]["general"] && config["schematic"]["general"]["args_ghdl"] !== undefined) {
         document.getElementById("schematic-general-args_ghdl").value = config["schematic"]["general"]["args_ghdl"];
+    }
+    if (config["schematic"] && config["schematic"]["general"] && config["schematic"]["general"]["ignorePaths"] !== undefined) {
+        element_value = document.getElementById("schematic-general-ignorePaths").value = String(config["schematic"]["general"]["ignorePaths"]);
+    }
+    if (config["schematic"] && config["schematic"]["general"] && config["schematic"]["general"]["libraries"] !== undefined) {
+        set_table_value("schematic-general-libraries", config["schematic"]["general"]["libraries"]);
     }
     if (config["templates"] && config["templates"]["general"] && config["templates"]["general"]["header_file_path"] !== undefined) {
         document.getElementById("templates-general-header_file_path").value = config["templates"]["general"]["header_file_path"];
@@ -8763,6 +9223,51 @@ body.vscode-high-contrast {
     if (config["tools"] && config["tools"]["raptor"] && config["tools"]["raptor"]["simulation_options_pnr"] !== undefined) {
         document.getElementById("tools-raptor-simulation_options_pnr").value = config["tools"]["raptor"]["simulation_options_pnr"];
     }
+    if (config["tools"] && config["tools"]["nextpnr"] && config["tools"]["nextpnr"]["installation_path"] !== undefined) {
+        document.getElementById("tools-nextpnr-installation_path").value = config["tools"]["nextpnr"]["installation_path"];
+    }
+    if (config["tools"] && config["tools"]["nextpnr"] && config["tools"]["nextpnr"]["packer_installation_path"] !== undefined) {
+        document.getElementById("tools-nextpnr-packer_installation_path").value = config["tools"]["nextpnr"]["packer_installation_path"];
+    }
+    if (config["tools"] && config["tools"]["nextpnr"] && config["tools"]["nextpnr"]["target_family"] !== undefined) {
+        document.getElementById("tools-nextpnr-target_family").value = config["tools"]["nextpnr"]["target_family"];
+    }
+    if (config["tools"] && config["tools"]["nextpnr"] && config["tools"]["nextpnr"]["ice40_device"] !== undefined) {
+        document.getElementById("tools-nextpnr-ice40_device").value = config["tools"]["nextpnr"]["ice40_device"];
+    }
+    if (config["tools"] && config["tools"]["nextpnr"] && config["tools"]["nextpnr"]["ecp5_device"] !== undefined) {
+        document.getElementById("tools-nextpnr-ecp5_device").value = config["tools"]["nextpnr"]["ecp5_device"];
+    }
+    if (config["tools"] && config["tools"]["nextpnr"] && config["tools"]["nextpnr"]["package"] !== undefined) {
+        document.getElementById("tools-nextpnr-package").value = config["tools"]["nextpnr"]["package"];
+    }
+    if (config["tools"] && config["tools"]["nextpnr"] && config["tools"]["nextpnr"]["json_file"] !== undefined) {
+        document.getElementById("tools-nextpnr-json_file").value = config["tools"]["nextpnr"]["json_file"];
+    }
+    if (config["tools"] && config["tools"]["nextpnr"] && config["tools"]["nextpnr"]["generic_arch_script"] !== undefined) {
+        document.getElementById("tools-nextpnr-generic_arch_script").value = config["tools"]["nextpnr"]["generic_arch_script"];
+    }
+    if (config["tools"] && config["tools"]["nextpnr"] && config["tools"]["nextpnr"]["pcf_file"] !== undefined) {
+        document.getElementById("tools-nextpnr-pcf_file").value = config["tools"]["nextpnr"]["pcf_file"];
+    }
+    if (config["tools"] && config["tools"]["nextpnr"] && config["tools"]["nextpnr"]["lpf_file"] !== undefined) {
+        document.getElementById("tools-nextpnr-lpf_file").value = config["tools"]["nextpnr"]["lpf_file"];
+    }
+    if (config["tools"] && config["tools"]["nextpnr"] && config["tools"]["nextpnr"]["freq"] !== undefined) {
+        document.getElementById("tools-nextpnr-freq").value = config["tools"]["nextpnr"]["freq"];
+    }
+    if (config["tools"] && config["tools"]["nextpnr"] && config["tools"]["nextpnr"]["seed"] !== undefined) {
+        document.getElementById("tools-nextpnr-seed").value = config["tools"]["nextpnr"]["seed"];
+    }
+    if (config["tools"] && config["tools"]["nextpnr"] && config["tools"]["nextpnr"]["placer"] !== undefined) {
+        document.getElementById("tools-nextpnr-placer").value = config["tools"]["nextpnr"]["placer"];
+    }
+    if (config["tools"] && config["tools"]["nextpnr"] && config["tools"]["nextpnr"]["router"] !== undefined) {
+        document.getElementById("tools-nextpnr-router").value = config["tools"]["nextpnr"]["router"];
+    }
+    if (config["tools"] && config["tools"]["nextpnr"] && config["tools"]["nextpnr"]["extra_options"] !== undefined) {
+        element_value = document.getElementById("tools-nextpnr-extra_options").value = String(config["tools"]["nextpnr"]["extra_options"]);
+    }
   }
 
   function set_mark(config, projectName){
@@ -9044,6 +9549,21 @@ body.vscode-high-contrast {
     }
     document.getElementById("mark_linter-vhdlls-vunitPath").innerHTML = mark;
     mark = "";
+    if (projectName !== undefined && config["linter"] && config["linter"]["vhdlls"] && config["linter"]["vhdlls"]["ignorePaths"] !== undefined) {
+      mark = MODIFIEDMSG;
+    }
+    document.getElementById("mark_linter-vhdlls-ignorePaths").innerHTML = mark;
+    mark = "";
+    if (projectName !== undefined && config["linter"] && config["linter"]["vhdlls"] && config["linter"]["vhdlls"]["thirdPartyPaths"] !== undefined) {
+      mark = MODIFIEDMSG;
+    }
+    document.getElementById("mark_linter-vhdlls-thirdPartyPaths").innerHTML = mark;
+    mark = "";
+    if (projectName !== undefined && config["linter"] && config["linter"]["vhdlls"] && config["linter"]["vhdlls"]["libraries"] !== undefined) {
+      mark = MODIFIEDMSG;
+    }
+    document.getElementById("mark_linter-vhdlls-libraries").innerHTML = mark;
+    mark = "";
     if (projectName !== undefined && config["linter"] && config["linter"]["ghdl"] && config["linter"]["ghdl"]["arguments"] !== undefined) {
       mark = MODIFIEDMSG;
     }
@@ -9108,6 +9628,16 @@ body.vscode-high-contrast {
       mark = MODIFIEDMSG;
     }
     document.getElementById("mark_schematic-general-args_ghdl").innerHTML = mark;
+    mark = "";
+    if (projectName !== undefined && config["schematic"] && config["schematic"]["general"] && config["schematic"]["general"]["ignorePaths"] !== undefined) {
+      mark = MODIFIEDMSG;
+    }
+    document.getElementById("mark_schematic-general-ignorePaths").innerHTML = mark;
+    mark = "";
+    if (projectName !== undefined && config["schematic"] && config["schematic"]["general"] && config["schematic"]["general"]["libraries"] !== undefined) {
+      mark = MODIFIEDMSG;
+    }
+    document.getElementById("mark_schematic-general-libraries").innerHTML = mark;
     mark = "";
     if (projectName !== undefined && config["templates"] && config["templates"]["general"] && config["templates"]["general"]["header_file_path"] !== undefined) {
       mark = MODIFIEDMSG;
@@ -10723,6 +11253,152 @@ body.vscode-high-contrast {
       mark = MODIFIEDMSG;
     }
     document.getElementById("mark_tools-raptor-simulation_options_pnr").innerHTML = mark;
+    mark = "";
+    if (projectName !== undefined && config["tools"] && config["tools"]["nextpnr"] && config["tools"]["nextpnr"]["installation_path"] !== undefined) {
+      mark = MODIFIEDMSG;
+    }
+    document.getElementById("mark_tools-nextpnr-installation_path").innerHTML = mark;
+    mark = "";
+    if (projectName !== undefined && config["tools"] && config["tools"]["nextpnr"] && config["tools"]["nextpnr"]["packer_installation_path"] !== undefined) {
+      mark = MODIFIEDMSG;
+    }
+    document.getElementById("mark_tools-nextpnr-packer_installation_path").innerHTML = mark;
+    mark = "";
+    if (projectName !== undefined && config["tools"] && config["tools"]["nextpnr"] && config["tools"]["nextpnr"]["target_family"] !== undefined) {
+      mark = MODIFIEDMSG;
+    }
+    document.getElementById("mark_tools-nextpnr-target_family").innerHTML = mark;
+    mark = "";
+    if (projectName !== undefined && config["tools"] && config["tools"]["nextpnr"] && config["tools"]["nextpnr"]["ice40_device"] !== undefined) {
+      mark = MODIFIEDMSG;
+    }
+    document.getElementById("mark_tools-nextpnr-ice40_device").innerHTML = mark;
+    mark = "";
+    if (projectName !== undefined && config["tools"] && config["tools"]["nextpnr"] && config["tools"]["nextpnr"]["ecp5_device"] !== undefined) {
+      mark = MODIFIEDMSG;
+    }
+    document.getElementById("mark_tools-nextpnr-ecp5_device").innerHTML = mark;
+    mark = "";
+    if (projectName !== undefined && config["tools"] && config["tools"]["nextpnr"] && config["tools"]["nextpnr"]["package"] !== undefined) {
+      mark = MODIFIEDMSG;
+    }
+    document.getElementById("mark_tools-nextpnr-package").innerHTML = mark;
+    mark = "";
+    if (projectName !== undefined && config["tools"] && config["tools"]["nextpnr"] && config["tools"]["nextpnr"]["json_file"] !== undefined) {
+      mark = MODIFIEDMSG;
+    }
+    document.getElementById("mark_tools-nextpnr-json_file").innerHTML = mark;
+    mark = "";
+    if (projectName !== undefined && config["tools"] && config["tools"]["nextpnr"] && config["tools"]["nextpnr"]["generic_arch_script"] !== undefined) {
+      mark = MODIFIEDMSG;
+    }
+    document.getElementById("mark_tools-nextpnr-generic_arch_script").innerHTML = mark;
+    mark = "";
+    if (projectName !== undefined && config["tools"] && config["tools"]["nextpnr"] && config["tools"]["nextpnr"]["pcf_file"] !== undefined) {
+      mark = MODIFIEDMSG;
+    }
+    document.getElementById("mark_tools-nextpnr-pcf_file").innerHTML = mark;
+    mark = "";
+    if (projectName !== undefined && config["tools"] && config["tools"]["nextpnr"] && config["tools"]["nextpnr"]["lpf_file"] !== undefined) {
+      mark = MODIFIEDMSG;
+    }
+    document.getElementById("mark_tools-nextpnr-lpf_file").innerHTML = mark;
+    mark = "";
+    if (projectName !== undefined && config["tools"] && config["tools"]["nextpnr"] && config["tools"]["nextpnr"]["freq"] !== undefined) {
+      mark = MODIFIEDMSG;
+    }
+    document.getElementById("mark_tools-nextpnr-freq").innerHTML = mark;
+    mark = "";
+    if (projectName !== undefined && config["tools"] && config["tools"]["nextpnr"] && config["tools"]["nextpnr"]["seed"] !== undefined) {
+      mark = MODIFIEDMSG;
+    }
+    document.getElementById("mark_tools-nextpnr-seed").innerHTML = mark;
+    mark = "";
+    if (projectName !== undefined && config["tools"] && config["tools"]["nextpnr"] && config["tools"]["nextpnr"]["placer"] !== undefined) {
+      mark = MODIFIEDMSG;
+    }
+    document.getElementById("mark_tools-nextpnr-placer").innerHTML = mark;
+    mark = "";
+    if (projectName !== undefined && config["tools"] && config["tools"]["nextpnr"] && config["tools"]["nextpnr"]["router"] !== undefined) {
+      mark = MODIFIEDMSG;
+    }
+    document.getElementById("mark_tools-nextpnr-router").innerHTML = mark;
+    mark = "";
+    if (projectName !== undefined && config["tools"] && config["tools"]["nextpnr"] && config["tools"]["nextpnr"]["extra_options"] !== undefined) {
+      mark = MODIFIEDMSG;
+    }
+    document.getElementById("mark_tools-nextpnr-extra_options").innerHTML = mark;
+  }
+
+  function get_table_columns(table_id) {
+    const table = document.getElementById(table_id);
+    const columns = [];
+    Array.from(table.tHead.rows[0].cells).forEach((cell) => {
+      if (cell.dataset.column !== undefined) {
+        columns.push(cell.dataset.column);
+      }
+    });
+    return columns;
+  }
+
+  function add_table_row(table_id) {
+    const table = document.getElementById(table_id);
+    const columns = get_table_columns(table_id);
+    const row = table.tBodies[0].insertRow();
+    columns.forEach((column) => {
+      const cell = row.insertCell();
+      const input = document.createElement("input");
+      input.className = "setting-input-box";
+      input.setAttribute("data-column", column);
+      cell.appendChild(input);
+    });
+    const action_cell = row.insertCell();
+    const remove_button = document.createElement("button");
+    remove_button.type = "button";
+    remove_button.className = "setting-button danger setting-table-remove-button";
+    remove_button.title = "Remove row";
+    remove_button.innerHTML = '<i class="codicon codicon-trash"></i>';
+    remove_button.onclick = function () { remove_table_row(remove_button); };
+    action_cell.appendChild(remove_button);
+  }
+
+  function remove_table_row(button) {
+    button.closest("tr").remove();
+  }
+
+  function get_table_value(table_id) {
+    const table = document.getElementById(table_id);
+    const columns = get_table_columns(table_id);
+    const value = [];
+    Array.from(table.tBodies[0].rows).forEach((row) => {
+      const entry = {};
+      Array.from(row.cells).forEach((cell, index) => {
+        const input = cell.getElementsByTagName("input")[0];
+        if (input !== undefined && columns[index] !== undefined) {
+          entry[columns[index]] = input.value;
+        }
+      });
+      value.push(entry);
+    });
+    return value;
+  }
+
+  function set_table_value(table_id, value) {
+    const table = document.getElementById(table_id);
+    const columns = get_table_columns(table_id);
+    table.tBodies[0].innerHTML = "";
+    if (Array.isArray(value)) {
+      value.forEach((entry) => {
+        add_table_row(table_id);
+        const rows = table.tBodies[0].rows;
+        const row = rows[rows.length - 1];
+        columns.forEach((column, index) => {
+          if (entry[column] !== undefined) {
+            row.cells[index].getElementsByTagName("input")[0].value = entry[column];
+          }
+        });
+      });
+    }
   }
 
   function open_submenu_icon(x) {
